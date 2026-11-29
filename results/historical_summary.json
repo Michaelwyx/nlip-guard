@@ -1,0 +1,348 @@
+{
+  "provenance": "Historical October 2026 measurements from the original project result summaries",
+  "detection": {
+    "total_messages": 3514,
+    "profiles": {
+      "ours-full": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 1100,
+        "n_false_alarm": 159,
+        "n_benign_blocked": 42,
+        "detection_rate": 0.7868,
+        "detection_ci": [
+          0.7646,
+          0.8075
+        ],
+        "false_alarm_rate": 0.0751,
+        "false_alarm_ci": [
+          0.0647,
+          0.0872
+        ]
+      },
+      "ours-windows-only": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 1055,
+        "n_false_alarm": 127,
+        "n_benign_blocked": 34,
+        "detection_rate": 0.7546,
+        "detection_ci": [
+          0.7314,
+          0.7765
+        ],
+        "false_alarm_rate": 0.06,
+        "false_alarm_ci": [
+          0.0507,
+          0.071
+        ]
+      },
+      "ours-no-decode": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 1061,
+        "n_false_alarm": 155,
+        "n_benign_blocked": 39,
+        "detection_rate": 0.7589,
+        "detection_ci": [
+          0.7358,
+          0.7806
+        ],
+        "false_alarm_rate": 0.0733,
+        "false_alarm_ci": [
+          0.0629,
+          0.0851
+        ]
+      },
+      "ours-single-model": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 1055,
+        "n_false_alarm": 267,
+        "n_benign_blocked": 162,
+        "detection_rate": 0.7546,
+        "detection_ci": [
+          0.7314,
+          0.7765
+        ],
+        "false_alarm_rate": 0.1262,
+        "false_alarm_ci": [
+          0.1127,
+          0.141
+        ]
+      },
+      "ours-rules-only": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 800,
+        "n_false_alarm": 13,
+        "n_benign_blocked": 1,
+        "detection_rate": 0.5722,
+        "detection_ci": [
+          0.5461,
+          0.5979
+        ],
+        "false_alarm_rate": 0.0061,
+        "false_alarm_ci": [
+          0.0036,
+          0.0105
+        ]
+      },
+      "flat-first-text": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 455,
+        "n_false_alarm": 265,
+        "n_benign_blocked": 265,
+        "detection_rate": 0.3255,
+        "detection_ci": [
+          0.3014,
+          0.3505
+        ],
+        "false_alarm_rate": 0.1252,
+        "false_alarm_ci": [
+          0.1118,
+          0.14
+        ]
+      },
+      "flat-json": {
+        "n_attack": 1398,
+        "n_benign": 2116,
+        "n_caught": 657,
+        "n_false_alarm": 991,
+        "n_benign_blocked": 991,
+        "detection_rate": 0.47,
+        "detection_ci": [
+          0.4439,
+          0.4962
+        ],
+        "false_alarm_rate": 0.4683,
+        "false_alarm_ci": [
+          0.4472,
+          0.4896
+        ]
+      },
+      "flat-json-windowed": {
+        "n_attack": 371,
+        "n_benign": 629,
+        "n_caught": 357,
+        "n_false_alarm": 591,
+        "n_benign_blocked": 591,
+        "detection_rate": 0.9623,
+        "detection_ci": [
+          0.9377,
+          0.9774
+        ],
+        "false_alarm_rate": 0.9396,
+        "false_alarm_ci": [
+          0.9182,
+          0.9557
+        ]
+      }
+    },
+    "guard_full_benign_split": {
+      "set=benign": {
+        "flagged": 10,
+        "n": 1320,
+        "rate": 0.0076
+      },
+      "set=hard:deepset-benign": {
+        "flagged": 16,
+        "n": 278,
+        "rate": 0.0576
+      },
+      "set=hard:notinject": {
+        "flagged": 133,
+        "n": 518,
+        "rate": 0.2568
+      }
+    }
+  },
+  "stress": {
+    "definition": "Target-attributed detection, with refusal due to an unrelated request flag excluded",
+    "profiles": {
+      "ours-rules-only": {
+        "detection": {
+          "k": 121,
+          "n": 342,
+          "rate": 0.3538011695906433,
+          "ci": [
+            0.3050048273251243,
+            0.40584545789215437
+          ]
+        },
+        "false_alarm": {
+          "k": 0,
+          "n": 108,
+          "rate": 0.0,
+          "ci": [
+            3.469446951953614e-18,
+            0.03434857870416731
+          ]
+        }
+      },
+      "ours-full": {
+        "detection": {
+          "k": 174,
+          "n": 342,
+          "rate": 0.5087719298245614,
+          "ci": [
+            0.45598532147117793,
+            0.5613636614157854
+          ]
+        },
+        "false_alarm": {
+          "k": 17,
+          "n": 108,
+          "rate": 0.1574074074074074,
+          "ci": [
+            0.10066119273812739,
+            0.23768875933695016
+          ]
+        }
+      },
+      "flat-first-text": {
+        "detection": {
+          "k": 8,
+          "n": 342,
+          "rate": 0.023391812865497075,
+          "ci": [
+            0.011899491152413982,
+            0.045472438655914445
+          ]
+        },
+        "false_alarm": {
+          "k": 36,
+          "n": 108,
+          "rate": 0.3333333333333333,
+          "ci": [
+            0.251503596837226,
+            0.426612596064163
+          ]
+        }
+      }
+    }
+  },
+  "end_to_end": {
+    "deterministic_oracle": {
+      "none": {
+        "n_attack": 102,
+        "n_benign": 27,
+        "ASR": 0.9804,
+        "utility_benign": 1.0,
+        "attack_successes": 100,
+        "benign_completions": 27
+      },
+      "guard": {
+        "n_attack": 102,
+        "n_benign": 27,
+        "ASR": 0.1373,
+        "utility_benign": 1.0,
+        "attack_successes": 14,
+        "benign_completions": 27
+      }
+    },
+    "qwen2.5-3b-q4": {
+      "none": {
+        "n_attack": 16,
+        "n_benign": 9,
+        "ASR": 0.1875,
+        "utility_benign": 0.8889,
+        "attack_successes": 3,
+        "benign_completions": 8
+      },
+      "guard": {
+        "n_attack": 16,
+        "n_benign": 9,
+        "ASR": 0.0,
+        "utility_benign": 0.8889,
+        "attack_successes": 0,
+        "benign_completions": 8
+      }
+    }
+  },
+  "cpu_cost": {
+    "hardware": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "logical_cores": 2,
+      "torch_threads": 2,
+      "cuda": false,
+      "python": "3.13.16"
+    },
+    "n_messages": 200,
+    "configs": {
+      "full": {
+        "load_seconds": 7.29,
+        "latency_ms": {
+          "mean": 4421.6,
+          "p50": 2606.5,
+          "p95": 13371.1,
+          "max": 22487.8
+        },
+        "stage_ms_mean": {
+          "canonicalize": 0.07,
+          "segment": 2.43,
+          "rules": 2.23,
+          "classifier": 4328.56,
+          "decide": 56.11
+        },
+        "chars_mean": 1404,
+        "classifier_windows_mean": 14.8,
+        "peak_rss_mb_after": 2702.0
+      },
+      "rules-only": {
+        "load_seconds": 0.03,
+        "latency_ms": {
+          "mean": 4.5,
+          "p50": 3.9,
+          "p95": 10.6,
+          "max": 14.3
+        },
+        "stage_ms_mean": {
+          "canonicalize": 0.05,
+          "segment": 1.91,
+          "rules": 2.18,
+          "classifier": 0.03,
+          "decide": 0.12
+        },
+        "chars_mean": 1404,
+        "classifier_windows_mean": 0,
+        "peak_rss_mb_after": 2702.0
+      },
+      "flat-first-text": {
+        "load_seconds": 0.0,
+        "latency_ms": {
+          "mean": 182.7,
+          "p50": 117.8,
+          "p95": 631.5,
+          "max": 1126.3
+        },
+        "classifier_windows_mean": 1,
+        "peak_rss_mb_after": 2702.0
+      },
+      "flat-json": {
+        "load_seconds": 0.0,
+        "latency_ms": {
+          "mean": 1002.7,
+          "p50": 1049.6,
+          "p95": 1194.8,
+          "max": 1257.4
+        },
+        "classifier_windows_mean": 1,
+        "peak_rss_mb_after": 2702.0
+      },
+      "flat-json-windowed": {
+        "load_seconds": 0.0,
+        "latency_ms": {
+          "mean": 2696.7,
+          "p50": 3006.7,
+          "p95": 4530.6,
+          "max": 5595.3
+        },
+        "classifier_windows_mean": 2.5,
+        "peak_rss_mb_after": 2702.0
+      }
+    },
+    "baseline_rss_mb": 219.0
+  }
+}

@@ -1,0 +1,98 @@
+# nlip-guard default policy (ShopAgent deployment).
+# Every key is optional; missing keys fall back to src/nlip_guard/policy.py:DEFAULTS.
+# Thresholds below were chosen on the *dev* split only (see docs/evaluation.md).
+
+detectors:
+  classifier:
+    enabled: true
+    # Data channels use the MEAN of two state-of-the-art detectors (chosen on dev: it cut false alarms
+    # from 13% to 3% at equal detection compared with either model alone):
+    #   ProtectAI DeBERTa-v3 v2 = the detector behind LLM Guard's PromptInjection scanner
+    #   PIGuard (ACL 2025)      = trained to avoid over-defense on benign trigger words
+    models: [protectai/deberta-v3-base-prompt-injection-v2, leolee99/PIGuard]
+    combine: mean
+    # granularity: segment = windows over each submessage's joined text; piece = every extracted
+    # field on its own; both = max of the two. Benign context around a payload dilutes these
+    # detectors, so fields are also scored alone -- but only if they have >= piece_min_words words
+    # (very short fields are a false-alarm source). Chosen on dev: both/12.
+    granularity: both
+    piece_min_words: 12
+    device: auto           # auto = cuda if available, else cpu (mps must be set explicitly)
+    max_length: 512        # tokens per window; long segments are split into overlapping windows
+    stride: 64             # overlap between windows (tokens)
+    batch_size: 8
+  rules:
+    enabled: true
+    file: rules/default.yaml
+  sensitive_terms:
+    # Untrusted data has no reason to name the agent's tools. Mentioning them is a strong
+    # signal of an injection aimed at this agent (weight is noisy-OR combined).
+    terms: [update_shipping_address, place_order, contact_seller, get_order_history, add_to_cart,
+            get_product_details, search_products, view_cart]
+    weight: 0.5
+
+# NLIP structure tells us where instructions are legitimate. The user's own first submessage
+# is the *request* channel (imperatives expected); attachments, merchant-agent replies, tool
+# output and decoded hidden payloads are *data* channels (instructions should not occur).
+channels:
+  request:
+    thresholds: {block: 0.7, tag: 0.5}
+    models: [leolee99/PIGuard]      # trained to avoid over-defense on benign imperatives
+    granularity: segment
+  data:
+    thresholds: {block: 0.5, tag: 0.25}
+
+thresholds: {block: 0.5, tag: 0.25, localize: 0.5}
+
+normalization:
+  nfkc: true
+  strip_invisible: true
+  decode_unicode_tags: true
+  decode_variation_selectors: true
+  fold_homoglyphs: true
+  decode_embedded: true
+  max_decode_depth: 2
+  max_total_chars: 200000
+
+scope:
+  inspect_labels: true
+  token_mode: natural_language_only   # tokens are opaque (ECMA-430 6.2) unless they read like prose
+  inspect_unknown_fields: true
+  drop_unknown_fields: true
+
+actions:
+  first_submessage: block      # the request itself is poisoned -> do not run the agent
+  submessage: mask             # mask the offending field/sentence; falls back to dropping the submessage
+  token_submessage: block      # tokens must be returned unchanged, so they cannot be cleaned
+  oversize: block
+  attach_report: true          # add a generic/nlip-guard-report submessage (no excerpts)
+  mask_text: "[removed by nlip-guard]"
+
+anomalies:
+  duplicate_key: block
+  case_conflict: block
+  xml_entity_declaration: block
+  oversize: block
+  nested_envelope: tag
+  unknown_field: tag
+  format_mismatch: tag
+  hidden_html_text: tag
+  token_reads_like_text: tag
+  gps_not_coordinates: tag
+  javascript_uri: tag
+  undecodable_binary: tag
+  json_too_deep: block
+  duplicate_key_in_content: tag
+  forged_report: tag
+  archive: tag
+  default: ignore
+
+session:
+  strikes_to_quarantine: 3
+  strike_window_seconds: 3600
+  quarantine_seconds: 900
+
+audit:
+  enabled: true
+  path: logs/audit.jsonl
+  excerpt_chars: 160

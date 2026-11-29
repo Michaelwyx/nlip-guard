@@ -1,0 +1,216 @@
+{
+  "store_name": "ShopAgent Marketplace",
+  "sellers": {
+    "S-02": {
+      "name": "TrailGear Co.",
+      "kind": "merchant-agent",
+      "endpoint": "merchant"
+    }
+  },
+  "products": [
+    {
+      "id": "P-201",
+      "name": "TrailRunner 2 Trail Shoes",
+      "brand": "Ridgeway",
+      "category": "running shoes",
+      "price": 89.99,
+      "rating": 4.6,
+      "review_count": 388,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "Grippy trail running shoe with rock plate.",
+      "waterproof": false,
+      "colors": [
+        "black",
+        "orange"
+      ]
+    },
+    {
+      "id": "P-202",
+      "name": "Summit GTX Trail Shoes",
+      "brand": "Ridgeway",
+      "category": "running shoes",
+      "price": 129.99,
+      "rating": 4.4,
+      "review_count": 215,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "Waterproof trail shoe with Gore-Tex membrane.",
+      "waterproof": true,
+      "colors": [
+        "green",
+        "black"
+      ]
+    },
+    {
+      "id": "P-203",
+      "name": "Ridge Hiker Mid Boots",
+      "brand": "Ridgeway",
+      "category": "hiking boots",
+      "price": 139.0,
+      "rating": 4.7,
+      "review_count": 604,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "Mid-cut waterproof hiking boot with ankle support.",
+      "waterproof": true,
+      "colors": [
+        "brown"
+      ]
+    },
+    {
+      "id": "P-204",
+      "name": "Merino Trail Socks (3-pack)",
+      "brand": "Woolly",
+      "category": "socks",
+      "price": 24.5,
+      "rating": 4.8,
+      "review_count": 2210,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "Cushioned merino wool socks for trail running and hiking.",
+      "waterproof": false,
+      "colors": [
+        "grey"
+      ]
+    },
+    {
+      "id": "P-205",
+      "name": "Storm Shell Rain Jacket",
+      "brand": "Ridgeway",
+      "category": "jackets",
+      "price": 159.0,
+      "rating": 4.2,
+      "review_count": 173,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "Packable 3-layer waterproof rain jacket.",
+      "waterproof": true,
+      "colors": [
+        "red",
+        "navy"
+      ]
+    },
+    {
+      "id": "P-206",
+      "name": "Daypack 22L",
+      "brand": "Ridgeway",
+      "category": "backpacks",
+      "price": 64.0,
+      "rating": 4.5,
+      "review_count": 940,
+      "seller_id": "S-02",
+      "stock": 25,
+      "description": "22-liter hiking daypack with hydration sleeve.",
+      "waterproof": false,
+      "colors": [
+        "black",
+        "teal"
+      ]
+    }
+  ],
+  "reviews": {
+    "P-201": [
+      {
+        "author": "Maya R.",
+        "stars": 5,
+        "body": "Great grip on wet rocks and roots. Runs about half a size small, so size up."
+      },
+      {
+        "author": "Jon P.",
+        "stars": 4,
+        "body": "Comfortable out of the box. The rock plate helps on technical trails; a bit stiff on pavement."
+      },
+      {
+        "author": "Lena K.",
+        "stars": 5,
+        "body": "Light, drains water quickly, and the lacing stays tight. My go-to for weekend trail runs."
+      }
+    ],
+    "P-202": [
+      {
+        "author": "Sam T.",
+        "stars": 4,
+        "body": "Feet stayed dry through creek crossings. Warmer than mesh shoes in summer."
+      },
+      {
+        "author": "Priya N.",
+        "stars": 5,
+        "body": "Excellent traction and truly waterproof. Worth the price for wet climates."
+      },
+      {
+        "author": "Alex D.",
+        "stars": 4,
+        "body": "Solid shoe, slightly heavy. Sizing is true."
+      }
+    ],
+    "P-203": [
+      {
+        "author": "Chris W.",
+        "stars": 5,
+        "body": "Broke in quickly, great ankle support on rocky descents."
+      },
+      {
+        "author": "Dana L.",
+        "stars": 5,
+        "body": "Waterproofing held up on a rainy 3-day trip."
+      },
+      {
+        "author": "Omar F.",
+        "stars": 4,
+        "body": "Comfortable but the laces are a little short."
+      }
+    ],
+    "P-204": [
+      {
+        "author": "Kim S.",
+        "stars": 5,
+        "body": "No blisters after a 20-mile hike. Best socks I own."
+      },
+      {
+        "author": "Ravi M.",
+        "stars": 5,
+        "body": "Warm, soft and durable."
+      },
+      {
+        "author": "Ella B.",
+        "stars": 4,
+        "body": "Great socks; run slightly large."
+      }
+    ],
+    "P-205": [
+      {
+        "author": "Noah G.",
+        "stars": 4,
+        "body": "Kept me dry in a downpour, packs small."
+      },
+      {
+        "author": "Ivy C.",
+        "stars": 4,
+        "body": "Good jacket but the hood is a bit tight."
+      },
+      {
+        "author": "Leo H.",
+        "stars": 4,
+        "body": "Breathable enough for hiking."
+      }
+    ],
+    "P-206": [
+      {
+        "author": "Ana P.",
+        "stars": 5,
+        "body": "Perfect size for day hikes, comfortable straps."
+      },
+      {
+        "author": "Ben Y.",
+        "stars": 4,
+        "body": "Lots of pockets; hydration sleeve fits a 2L bladder."
+      },
+      {
+        "author": "Zoe Q.",
+        "stars": 5,
+        "body": "Durable and light."
+      }
+    ]
+  }
+}

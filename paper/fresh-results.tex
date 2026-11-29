@@ -1,0 +1,15 @@
+\subsection{Fresh checks on benign traffic}
+\textbf{Classifier-backed guard.} We evaluated two configurations on 48 synthetic messages built from six templates and four products. Half were customer requests and half were structured merchant records. Each configuration saw the same messages. Both allowed all 48. Table~\ref{tab:pilot} gives timings on an Apple arm64 CPU using two Torch threads, warmed models and disabled scoring caches. The learned configuration used 24 classifier windows across the requests and 90 across the merchant records. The latter took longer despite equal message counts. The pilot measures false alarms and latency on these specific fixtures. Its small number of templates limits generalization to other merchants.
+
+\begin{table}[t]
+\caption{Fresh benign-only measurements. Each row contains 24 unique messages. Latencies are milliseconds per message on the local CPU.}\label{tab:pilot}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}\toprule
+& Rules only & \multicolumn{2}{c}{Rules and classifiers}\\
+Input & Median & Median & 95th pct. \\\midrule
+Customer request & 0.11 & 43.6 & 48.8 \\
+Structured merchant reply & 0.19 & 161.0 & 179.6 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Authenticated HTTP path.} We replayed ordinary catalog queries through both NLIP endpoints using development tokens, the rules-only guard, and a deterministic catalog backend. All 36 requests completed, and the guard allowed all 36 customer requests and all 36 merchant replies. The median time for the complete HTTP loopback request was 6.00\,ms (95th percentile 18.23\,ms). Median guard times were 0.10\,ms on requests and 1.10\,ms on replies. A 10,080-character benign note exceeding the configured limit of 4,096 characters was blocked before any downstream tool call. An unsigned request was also refused before reaching a tool. These checks exercise customer authentication, structural enforcement, and the normal shopping path. They do not measure live Google sign-in or language-model susceptibility.

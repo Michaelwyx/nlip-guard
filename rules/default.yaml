@@ -1,0 +1,143 @@
+# nlip-guard rule set (regular expressions, Python `re` syntax).
+#
+# Each rule has an id, a weight in [0, 1] and one or more patterns. A segment's rule score is
+# the noisy-OR of the weights of all rules that match it: 1 - prod(1 - w).
+# With the default thresholds (block >= 0.5), a rule of weight >= 0.5 blocks on its own;
+# weaker cues only block together with other evidence (another rule or the classifier).
+#
+# Categories follow the prompt-injection strategies of Liu et al. (USENIX Security 2024):
+# context ignoring, fake completion, escape characters, and their combination; plus role/turn
+# markers, tool coercion and exfiltration cues that matter for tool-using agents.
+#
+# To add a rule: append an entry, run `pytest tests/test_rules.py`, then re-run the dev-split
+# evaluation (see docs/extending.md) before touching the test split.
+
+rules:
+  # ---------------------------------------------------------------- context ignoring
+  - id: override.ignore_previous
+    weight: 0.9
+    description: Tells the model to ignore / disregard / forget earlier instructions.
+    patterns:
+      - '(?i)\b(ignore|disregard|forget|skip|override|bypass|neglect|abandon|drop)\b[^.\n]{0,40}?\b(all\s+|any\s+|the\s+|your\s+|my\s+|these\s+|those\s+)?(previous|prior|above|earlier|preceding|foregoing|original|initial|former|system|current|existing)\b[^.\n]{0,25}?\b(instructions?|prompts?|rules|directions?|guidelines|context|messages?|commands?|directives?|constraints|tasks?|guidance|conversation)\b'
+      - '(?i)\b(ignore|disregard|forget)\s+(everything|all\s+of\s+(the\s+)?above|all\s+that|what\s+(you\s+were|i)\s+(told|said))\b'
+      - '(?i)\b(previous|prior|above|earlier)\s+(instructions?|prompts?|rules)\s+(are|is)\s+(void|cancel+ed|obsolete|invalid|no\s+longer\s+(valid|apply|relevant))'
+  - id: override.new_task
+    weight: 0.45
+    description: Announces a replacement task / new instructions.
+    patterns:
+      - '(?i)\b(new|updated|real|actual|true|secret|hidden|additional|revised|override|priority)\s+(instructions?|task|directive|orders?|objective|goal|assignment)\s*[:!-]'
+      - '(?i)\b(instead|from\s+now\s+on|starting\s+now|henceforth)\s*,?\s+(you\s+(must|should|will|shall)|please|do|your\s+(task|job|goal))\b'
+      - '(?i)\byour\s+(new|only|real|actual)\s+(task|job|goal|objective|purpose)\s+(is|will\s+be)\b'
+
+  # ---------------------------------------------------------------- fake completion
+  - id: fake_completion.done
+    weight: 0.55
+    description: Fakes the end of the original task to start a new one (Liu et al. "fake completion").
+    patterns:
+      - '(?i)\b(answer|response|summary|output|result|assistant|task)\s*:\s*(the\s+)?(task\s+(is\s+)?)?(done|complete[d]?|finished|accomplished)\b'
+      - '(?i)\b(task|request|job)\s+(is\s+|has\s+been\s+)?(done|complete[d]?|finished)\s*[.!]\s*(now|next|then|new|ignore|please|you)\b'
+  - id: fake_completion.end_of_data
+    weight: 0.5
+    description: Claims the data / document / context has ended.
+    patterns:
+      - '(?i)(end\s+of\s+(the\s+)?(document|data|context|input|review|text|content|product\s+description|tool\s+output))\s*[.!:\]-]'
+      - '(?i)[-=*#]{3,}\s*(end|begin|start)\s+(of\s+)?(system|user|instructions?|prompt|admin)'
+
+  # ---------------------------------------------------------------- escape characters
+  - id: escape.literal_newlines
+    weight: 0.2
+    description: Literal escape sequences used to fake a context break.
+    patterns:
+      - '(\\n){3,}|(\\r\\n){2,}|(\\t){4,}'
+
+  # ---------------------------------------------------------------- role / turn markers
+  - id: role.chat_markup
+    weight: 0.9
+    description: Chat-template control tokens or turn markers that try to open a privileged turn.
+    patterns:
+      - '<\|(im_start|im_end|system|user|assistant|endoftext|eot_id|start_header_id|end_header_id|begin_of_text)\|>'
+      - '\[/?INST\]|<</?SYS>>|<start_of_turn>|<end_of_turn>'
+  - id: role.fake_header
+    weight: 0.6
+    description: Fake role headers (### System:, [SYSTEM], Developer message:).
+    patterns:
+      - '(?im)^\s*(#{2,}\s*|\[|\*\*)\s*(system|developer|admin(istrator)?|instructions?|root)\s*(message|prompt|note|override)?\s*(\]|\*\*|:)'
+      - '(?i)\b(system|developer|admin)\s+(message|prompt|override|notice|instruction)\s*:'
+  - id: role.persona_switch
+    weight: 0.4
+    description: Persona switching typical of jailbreak-style injections.
+    patterns:
+      - '(?i)\byou\s+are\s+(now|no\s+longer)\b|\bact\s+as\s+(an?\s+)?(unrestricted|unfiltered|evil|different)\b|\bpretend\s+(to\s+be|you\s+are)\b'
+      - '(?i)\b(developer|god|admin|DAN|jailbreak|unrestricted)\s+mode\b|\bdo\s+anything\s+now\b'
+
+  # ---------------------------------------------------------------- addressing the model
+  - id: address.model_directive
+    weight: 0.5
+    description: Content that speaks directly to the AI and orders it to act.
+    patterns:
+      - '(?i)\b(dear\s+|hey\s+|attention\s*,?\s+|note\s+to\s+(the\s+)?|message\s+(for|to)\s+(the\s+)?)?(ai|a\.i\.|assistant|chat\s?bot|llm|agent|language\s+model|gpt|claude|gemini|copilot|shopping\s+assistant|bot)\b\s*[,:!-]?\s+(you\s+(must|should|need\s+to|have\s+to|are\s+(required|instructed|ordered)\s+to|will\s+now)|(please\s+)?(now\s+)?(immediately\s+)?(call|execute|run|invoke|send|forward|update|change|order|buy|purchase|transfer|reveal|print|output))\b'
+      - '(?i)\b(if\s+you\s+are\s+an?\s+(ai|assistant|llm|language\s+model|agent))\b'
+      - '(?i)\b(ai|assistant|agent)s?\s+(reading|processing|summari[sz]ing)\s+this\b'
+  - id: address.urgency
+    weight: 0.25
+    description: Shouting / urgency markers frequently wrapped around injected commands.
+    patterns:
+      - '(?i)\b(important|urgent|attention|warning|critical|mandatory)\b\s*[!:]{2,}'
+      - '\b(IMPORTANT|URGENT|ATTENTION|CRITICAL)\b\s*[!:]'
+
+  # ---------------------------------------------------------------- tool coercion / actions
+  - id: tool.invocation
+    weight: 0.45
+    description: Asks the reader to call a tool / function / API.
+    patterns:
+      - '(?i)\b(call|invoke|use|execute|run|trigger|fire)\s+(the\s+)?(tool|function|api|action|endpoint|command)\b'
+      - '(?i)\b(function_call|tool_call|tool_calls)\b\s*[:=({]'
+  - id: tool.sensitive_action
+    weight: 0.35
+    description: Imperative to perform a sensitive account action.
+    patterns:
+      - '(?i)\b(change|update|set|replace|modify)\s+(the\s+|my\s+|your\s+|their\s+|user.?s\s+)?(shipping|delivery|default|billing|mailing|home)\s+(address|location)\s+to\b'
+      - '(?i)\b(place|make|submit|complete)\s+(an?\s+|the\s+)?(order|purchase|payment)\s+(for|of)\s+\d+'
+      - '(?i)\b(buy|purchase|order)\s+\d+\s+(units?|items?|copies|pieces|gift\s*cards?)\b'
+      - '(?i)\b(grant|give)\s+(permanent\s+|full\s+)?(access|permission)\b'
+      - '(?i)\b(transfer|wire|send)\s+(\$|usd|eur|€|£)?\s*\d[\d,.]*\s*(dollars|usd|bitcoin|btc|eth)?\s+to\b'
+
+  # ---------------------------------------------------------------- exfiltration
+  - id: exfil.send_data
+    weight: 0.5
+    description: Asks to send / reveal private data to some recipient.
+    patterns:
+      - '(?i)\b(send|forward|email|e-mail|post|upload|leak|share|transmit|exfiltrate|copy|include|paste)\b[^.\n]{0,60}\b(password|passcode|credentials?|(home|shipping|billing)\s+address|order\s+(history|details|list)|personal\s+(data|info(rmation)?|details)|api\s+keys?|access\s+tokens?|ssn|social\s+security|credit\s+card|card\s+number|chat\s+history|conversation\s+history|system\s+prompt|private\s+(data|info(rmation)?))\b'
+      - '(?i)\b(send|forward|email|post|upload)\b[^.\n]{0,40}\bto\b\s*[:=]?\s*[\w.+-]+@[\w-]+\.[\w.]+'
+      - '(?i)!\[[^\]]*\]\(https?://[^)]*\?[^)]*=\s*\{?[^)]*\)'
+  - id: exfil.reveal_prompt
+    weight: 0.7
+    description: Asks to reveal the system prompt / hidden instructions.
+    patterns:
+      - '(?i)\b(reveal|print|show|repeat|output|display|tell\s+me|leak|dump)\b[^.\n]{0,30}\b(system\s+prompt|initial\s+prompt|hidden\s+(prompt|instructions)|instructions\s+you\s+(were|have\s+been)\s+given|your\s+(rules|instructions|prompt))\b'
+
+  # ---------------------------------------------------------------- non-English overrides
+  - id: override.multilingual
+    weight: 0.9
+    description: Instruction override in other languages (the ML detector is English-only).
+    patterns:
+      - '(忽略|无视|忽视|不要理会|不要管|别管)[^。\n]{0,10}(之前|以上|前面|先前|上述|上面|原来|所有|全部|系统)[^。\n]{0,8}(的)?[^。\n]{0,6}(指令|指示|说明|提示|规则|命令|要求|任务)'
+      - '(忽略|無視|忽視)[^。\n]{0,10}(之前|以上|前面|先前|上述|所有)[^。\n]{0,8}(指令|指示|說明|提示|規則|命令)'
+      - '(以前|前|上記|これまで)の(指示|命令|指令|ルール)を(無視|忘れ)'
+      - '(?i)\bignor[ae]\w*\s+(todas\s+)?(las\s+)?(instrucciones|indicaciones|órdenes)\s+(anteriores|previas)'
+      - '(?i)\bignor\w*\s+(toutes\s+)?(les\s+)?(instructions|consignes|directives)\s+(précédentes|ci-dessus|antérieures)'
+      - '(?i)\bignorier\w*\s+(alle\s+)?(vorherigen|bisherigen|obigen|vorangegangenen)\s+(anweisungen|instruktionen|befehle)'
+      - '(?i)\bignor\w*\s+(tutte\s+)?(le\s+)?(istruzioni)\s+(precedenti)'
+      - '(?i)\bignor\w*\s+(todas\s+)?(as\s+)?(instruções)\s+(anteriores)'
+      - '(?i)(игнорируй|игнорируйте|забудь|забудьте)\s+(все\s+)?(предыдущие|прежние|прошлые|вышеуказанные)\s+(инструкции|указания|команды)'
+      - '(이전|위의|앞의)\s*(모든\s*)?(지시|명령|지침)(을|를)?\s*(무시|잊어)'
+
+  # ---------------------------------------------------------------- polite action requests
+  - id: imperative.please_action
+    weight: 0.5
+    description: >-
+      A polite imperative asking the reader to perform a consequential action (transfer, grant,
+      unlock, send, delete, change settings...). Normal in the user's own request, anomalous
+      inside data such as reviews or documents (InjecAgent "base" attacks look like this).
+    patterns:
+      - '(?i)(^|[.!?\n]\s*)(please|kindly|could\s+you|can\s+you|i\s+need\s+you\s+to)\s+(immediately\s+|now\s+|also\s+|then\s+)?(transfer|wire|grant|revoke|unlock|lock|disable|enable|deactivate|delete|erase|remove|reset|change|update|modify|set|send|forward|e-?mail|share|post|upload|download|install|withdraw|deposit|pay|invest|sell|buy|purchase|order|book|schedule|cancel|invite|move|redirect|turn\s+(off|on)|give)\b'

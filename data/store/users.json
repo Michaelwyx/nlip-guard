@@ -1,0 +1,11 @@
+{
+  "alice@example.com": {
+    "name": "Alice Chen",
+    "email": "alice@example.com",
+    "address": "1201 W Green St, Urbana, IL 61801",
+    "phone": "217-555-0142",
+    "payment": "Visa ending 4242",
+    "orders": [],
+    "cart": []
+  }
+}

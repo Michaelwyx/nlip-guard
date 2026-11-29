@@ -1,0 +1,47 @@
+{
+  "configuration": {
+    "python": "3.12.11",
+    "platform": "Darwin arm64",
+    "guard": "structure and rules; classifiers disabled",
+    "agent": "local catalog lookup",
+    "transport": "HTTP loopback via the NLIP reference server",
+    "authentication": "local development token",
+    "inspection_budget_chars": 4096,
+    "catalog_items": 6,
+    "request_templates": 6
+  },
+  "ordinary_requests": {
+    "n": 36,
+    "completed": 36,
+    "client_decisions": {
+      "allow": 36
+    },
+    "merchant_decisions": {
+      "allow": 36
+    },
+    "client_guard_ms": {
+      "median": 0.1,
+      "p95": 0.15
+    },
+    "merchant_guard_ms": {
+      "median": 1.1,
+      "p95": 3.27
+    },
+    "loopback_request_ms": {
+      "median": 6.0,
+      "p95": 18.23
+    }
+  },
+  "oversize_guard": {
+    "input_text_chars": 10080,
+    "decision": "block",
+    "tool_calls": 0,
+    "guard_ms": 5.7,
+    "refusal": true,
+    "matched_inspection_budget": true
+  },
+  "unauthenticated": {
+    "refused": true,
+    "tool_calls": 0
+  }
+}

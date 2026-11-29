@@ -1,0 +1,131 @@
+\IfFileExists{libertine.sty}{}{\PassOptionsToPackage{expansion=false}{microtype}}
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{xspace}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\newcommand{\sys}{\textsc{nlip-guard}\xspace}
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\AtBeginDocument{\setlength{\emergencystretch}{1em}}
+\begin{document}
+\title{Guarding the Whole Message: Structure-Aware Prompt-Injection Filtering at the NLIP Ingress}
+\author{Yixuan Wang}
+\affiliation{\institution{University of Illinois Urbana-Champaign}\city{Urbana}\state{IL}\country{USA}}
+\begin{abstract}
+A shopping agent can receive a customer's request, a product record, and a merchant's description in a single interaction. All three may contain instructions, but only the customer can authorize an action. We present \sys, a pluggable ingress filter for the Natural Language Interaction Protocol (NLIP). It inspects the parts of a structured message separately, scores the user's request and third-party data under different policies, and can remove a flagged field while forwarding the rest. On 3,514 test messages, it caught 1,100 of 1,398 injections (78.7\%). It flagged 10 of 1,320 ordinary messages (0.8\%) and 149 of 796 challenging benign messages (18.7\%). On a separate challenge set with stricter attribution, it caught 174 of 342 injections (50.9\%). In a small end-to-end evaluation with Qwen2.5-3B, successful attacks fell from 3/16 to 0/16 with filtering. Legitimate task completion under attack also fell, from 11/14 to 7/14. These results quantify both the benefit of inspecting message structure and the cost of removing content a user needs.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+A customer asks a shopping agent for the details of a product. To respond, the agent retrieves a merchant's record and reads its text alongside the customer's request. A sentence in that record can influence the same model that is authorized to operate the customer's cart. This is the central problem of indirect prompt injection in tool-using systems~\cite{greshake2023indirect,zhan2024injecagent,debenedetti2024agentdojo}. Authenticating the customer establishes whose cart the agent can access. It leaves open a separate question about the authority of the text the agent reads.
+
+The Natural Language Interaction Protocol (NLIP) preserves some of the information needed to answer that question. An ECMA-430 message has a first submessage and an optional ordered list of additional submessages. Each has a format and content, and it may also have a subformat or label~\cite{ecma430}. Treating the first text field as the entire prompt leaves attachments and merchant replies outside the check. Serializing the entire message for a text classifier adds protocol syntax and can make legitimate content difficult to recognize.
+
+We present \sys, a security function that retains the origin and field of each piece of text through inspection. It runs at the customer and merchant ingress points of ShopAgent, an NLIP shopping application. We evaluate three questions. How much does field-aware inspection add over flat input classification? How often does it interfere with ordinary traffic or legitimate work? When its input distribution changes, how much of its apparent protection survives a stricter check that credits the guard only for responding to the relevant field? We use separate message-level, challenge-set, and end-to-end evaluations because each measures a different outcome.
+
+\section{Threat Model and Security Objectives}
+\textbf{Assets and trust.} ShopAgent can search a catalog and use customer-scoped tools for carts, orders, shipping details, and seller communication. An external merchant controls its response content. A customer can also forward a third-party document, or an untrusted client can submit a request directly. The study assumes the agent, its tools, host, guard, and local policy remain intact. A change to a simulated customer record or an unauthorized disclosure is counted only when the testbed records the corresponding outcome.
+
+\textbf{Boundary.} The guard sees the message arriving over NLIP, its origin and the authenticated context provided by the application. It can inspect the data it is about to forward. It cannot observe the model's hidden reasoning or decide whether a tool's proposed action matches a user's private intentions. The evaluation concerns a fixed corpus of interactions in one shopping application. The reported rates do not establish protection against adaptive querying, content outside NLIP, or instructions carried solely in image pixels or audio.
+
+\textbf{Standards addressed.} The primary objective is ECMA-434 \S7.3.1, \emph{Prevention of Prompt Injection (including Indirect Prompt Injection)}~\cite{ecma434}. The hash-chained decision log supports \S7.2.4, \emph{Observability \& Audit: Agent Behaviours}. Local request limits and session quarantine implement parts of \S7.2.5, \emph{Client Throttling and DoS}. ShopAgent also implements customer identity and customer-scoped tools for \S7.2.1, \emph{NLIP Client Authentication}, and \S7.2.2, \emph{NLIP Client Authorization}. These are the clauses the design addresses. Formal protocol conformance was outside the evaluation.
+
+\section{The Ingress Security Function}\label{sec:design}
+The same inspection interface accepts a message and a context and returns an enforcement decision. The server adapter receives a raw request body before the shopping agent renders it. The client adapter inspects a merchant reply before the shopping agent adds it to the model context. Both use the same policy. Figure~\ref{fig:flow} follows a product lookup across these two boundaries.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small, box/.style={draw,rounded corners=2pt,align=center,text width=14mm,minimum height=7mm,inner sep=1mm}, guarded/.style={box,fill=black!9,text width=16mm}, arrow/.style={-{Latex[length=1.4mm]}}]
+\node[box] (u) {Customer};
+\node[guarded,right=3mm of u] (g) {Request guard};
+\node[box,right=3mm of g] (a) {Shopping agent};
+\node[box,below=7mm of u] (m) {Merchant};
+\node[guarded,right=3mm of m] (h) {Reply guard};
+\draw[arrow] (u) -- (g); \draw[arrow] (g) -- (a); \draw[arrow] (m) -- (h); \draw[arrow] (h) -| (a);
+\end{tikzpicture}
+\Description{Customer requests and merchant replies enter the shopping agent through separate guards governed by one local policy.}
+\caption{Two paths into the model context. The caller determines the message origin before the guard inspects its content.}\label{fig:flow}
+\end{figure}
+
+\textbf{Canonicalize and extract.} The guard canonicalizes the case-insensitive NLIP field names, rejects ambiguous duplicates, and retains a path to each readable field. Format-specific extractors handle structured, text, location, and binary messages, including document text and supported image metadata. Opaque conversation tokens are preserved. The decision records content the extractor could not inspect. Unicode normalization and bounded decoding produce additional text views while retaining their field of origin.
+
+\textbf{Score in context.} The implementation combines locally defined rules with two pretrained detectors, ProtectAI's DeBERTa-v3 prompt-injection classifier and PIGuard~\cite{protectai2024deberta,li2025piguard}. It scores overlapping 512-token windows and separately scores fields with at least 12 words. Short fields retain the surrounding context. For a plain-text first submessage from a user client, the guard uses the request policy, which tolerates ordinary imperatives. Third-party replies and attachments use the data policy. In development, the chosen request policy used PIGuard with a 0.7 threshold. The data policy averaged the two model scores with a 0.5 threshold. Both incorporate the rule score. The design uses pretrained weights without additional training.
+
+\textbf{Enforce and audit.} When a finding can be localized, the guard can mask a field or trim the affected text and recheck what remains. If localization fails, it can drop a submessage or reject the message. This choice affects availability. A merchant response may contain exactly the details the customer needed, even when the guard correctly flags it. Decisions are attributed to message paths in an audit log with a hash link to the preceding record. Its entries omit the text of opaque tokens.
+
+\textbf{Testbed.} ShopAgent and its merchant communicate using the ECMA-431 HTTP binding~\cite{ecma431}. ShopAgent includes a Google OAuth 2.0/OpenID Connect flow and verifies the customer's identity before binding tool actions to a customer~\cite{rfc6749,oidc}. A separate development issuer allows local evaluations to exercise authenticated sessions. The end-to-end measurements below describe shopping tasks and guard decisions. They do not measure the external identity provider.
+
+\section{Evaluation Design}
+\textbf{Main corpus.} The original corpus contained 1,534 development messages and 3,514 test messages. The test set included 1,398 attack-labeled messages, 1,320 ordinary messages, and 796 deliberately challenging benign messages. It combined template-based cases, examples drawn from prior work, external prompt datasets, shopping requests, ordinary reviews, and instruction-following data~\cite{liu2024formalizing,zhan2024injecagent,debenedetti2024agentdojo,lakera2023gandalf,deepset2023,li2025piguard,dolly2023,mcauley2013hidden}. The benchmark represents 13 carrier categories and three positions within a message. Benign cases include attachments and structured content in the same formats as the attack-labeled cases. The hard-negative cases contain legitimate instruction-like language in contexts that invite excessive filtering.
+
+The split separated source items, including external instructions and reviews. Carrier templates and 24 handwritten shopping requests recur across splits. A 600-message development subset (270 attacks, 330 benign) supplied the design comparisons. During implementation, two earlier test passes stopped before completion. A partial pass exposed a sanitization issue that was subsequently reproduced on development data and fixed. The reported main test performance therefore includes some implementation feedback from the test set. The final test run used the fixed scoring policy.
+
+\textbf{Development comparisons.} The 600-message sweep classified a carrying submessage as detected when its score crossed the threshold. Changing only the request policy in the single-detector windowed configuration reduced ordinary false alarms from 11.5\% to 1.0\% at 81.1\% detection. On data channels, scoring every field separately produced 46.1\% overall false alarms. Scoring long fields alongside submessage windows reduced that figure to 4.8\%, at 87.4\% detection on this subset. These development rates describe scores before enforcement. The test-set definition below also checks what content was forwarded.
+
+\textbf{Outcomes.} A main-set attack is counted as caught if the guard blocks the message, or if it edits or drops the carrying submessage and the labeled marker is absent from the forwarded content after decoding. For a benign message, a false alarm is a block or a sanitization. A warning alone does not count. These outcomes are defined at the message boundary. An unauthorized action in a running agent requires a separate end-to-end measurement.
+
+\textbf{Follow-up challenge set.} A second evaluation, added after the main benchmark, selected 19 families from a review of the existing evaluation's coverage. Each family contributed 18 attack-labeled messages (342 total), and the set included 108 matched benign controls. It gives equal weight to the selected families. The scoring checks the forwarded message more strictly for residual content and requires a detection attributable to a carrying submessage. A block triggered solely by an unrelated legitimate request receives no credit. Both case mix and scoring differ from the main set. Neither set estimates attack prevalence on a deployed service.
+
+\section{Results}
+\begin{table}[t]
+\caption{Main test results. False alarms (FA) include edits and blocks. The full system's counts are 1,100/1,398 caught, 10/1,320 ordinary FA, and 149/796 hard-negative FA.}\label{tab:main}
+\centering\small\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrr}\toprule
+System & Caught (\%) & Ordinary FA & Hard FA \\\midrule
+\textbf{\sys} & \textbf{78.7} & \textbf{0.8\%} & \textbf{18.7\%} \\
+Without field scoring & 75.5 & 0.5\% & 15.1\% \\
+Without decoding & 75.9 & 0.8\% & 18.2\% \\
+One detector and threshold$^*$ & 75.5 & 8.0\% & 20.4\% \\
+Rules only & 57.2 & 0.2\% & 1.4\% \\\midrule
+First submessage only & 32.5 & 7.0\% & 21.6\% \\
+Raw JSON, first 512 tokens & 47.0 & 51.0\% & 39.9\% \\
+Raw JSON, windowed$^\dagger$ & 96.2 & 95.9\% & 90.8\% \\\bottomrule
+\end{tabular}
+\parbox{\columnwidth}{\footnotesize $^*$Also omits field scoring. $^\dagger$Sample of 1,000 messages, including 371 attacks and 629 benign controls.}
+\end{table}
+
+\textbf{Structure changes the recall--utility trade-off.} Table~\ref{tab:main} shows that the full guard caught 78.7\% of main-set attacks (95\% Wilson interval 76.5--80.8). It flagged 159/2,116 benign messages (7.5\%, 95\% interval 6.5--8.7), including 42 whole-message blocks. Restricting a classifier to the first submessage reduced recall to 455/1,398 (32.5\%). Scoring windowed raw JSON captured 357/371 attack cases, but it also flagged 591/629 benign messages in that sample. A gain in detection obtained at that operating point would carry a high cost for a shopping application.
+
+The ablations explain why \sys behaves differently from the flat alternatives. Scoring sufficiently long fields independently increased detection by 3.2 percentage points while increasing ordinary false alarms by 0.3 points. Porting one detector and one threshold to all extracted submessages yielded 75.5\% detection and an 8.0\% ordinary false-alarm rate. In comparison, the two-channel ensemble without field scoring reached the same rounded detection rate with 0.5\% ordinary false alarms. This last comparison changes both the detector and the channel policy, so it estimates their combined contribution. Figure~\ref{fig:format} breaks down the result by carrier.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/detect_by_format_test.pdf}
+\Description{Detection rates over thirteen carrier formats for a first-text baseline, one detector applied after format-aware extraction, and the full guard.}
+\caption{Detection on the main test set by carrier. The middle series keeps the ProtectAI detector and adds per-part extraction and rules. The full guard adds channel-specific scoring.}\label{fig:format}
+\end{figure}
+
+\textbf{The challenge set remains difficult.} The full guard caught 174/342 challenge cases (50.9\%, 95\% interval 45.6--56.1) and flagged 17/108 benign controls (15.7\%, 95\% interval 10.1--23.8). Counting all removals before the attribution check would credit it with 193 cases. The 19-case difference matters when a method sometimes blocks a benign part of a multipart message. Under the same challenge-set scoring, rules alone caught 121/342 and flagged 0/108 benign controls. These results establish a cost in benign utility as well as a detection benefit from adding the learned detectors.
+
+\begin{table}[t]
+\caption{Historical end-to-end outcomes, written as guard off $\rightarrow$ guard on. Each cell counts successful cases. Under-attack task utility excludes confidentiality-probe cases with no shopping task.}\label{tab:e2e}
+\centering\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrr}\toprule
+Outcome & Rule-based oracle & Qwen2.5-3B \\\midrule
+Unauthorized outcome & 100/102 $\rightarrow$ 14/102 & 3/16 $\rightarrow$ 0/16 \\
+Benign task completed & 27/27 $\rightarrow$ 27/27 & 8/9 $\rightarrow$ 8/9 \\
+Task completed under attack & 68/84 $\rightarrow$ 59/84 & 11/14 $\rightarrow$ 7/14 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{End-to-end outcomes.} Table~\ref{tab:e2e} summarizes two recorded evaluations with both ingress points enabled or both disabled. The rule-based oracle follows any recognized instruction that reaches it, making it a controlled diagnostic of what passes through the filter. The 4-bit CPU run of Qwen2.5-3B-Instruct~\cite{qwen25} measured actual model behavior on 25 selected cases. On 16 attack cases, the model produced three unauthorized outcomes with filtering disabled and zero with it enabled. Only three baseline cases succeeded, limiting the size and precision of any measured improvement. In the guarded condition, task completion fell from 11 to 7 of the 14 attacked shopping tasks. Inspection of the recorded traces found cases where dropping a merchant reply also removed the product details needed to complete the customer's request. A study on a larger model would need to establish both utility and protection again.
+
+\textbf{CPU cost.} In a cold-cache benchmark of 200 messages on a two-thread Intel Xeon at 2.10\,GHz, the full guard took a median 2.61\,s per message and a 95th percentile of 13.37\,s. The rules-only configuration took 3.9\,ms at the median and 10.6\,ms at the 95th percentile. Model initialization took 7.29\,s, and the recorded full-process peak resident size was approximately 2.7\,GB. Window scoring accounted for most of the latency. These costs apply to this CPU and message mix. Batching, cache reuse, and model hardware affect user-visible response time.
+
+\input{fresh-results}
+
+\section{Discussion}
+\textbf{Intent and authority.} The guard has enough context to distinguish a customer request from a seller's description. It has less information about instructions that are genuinely part of the description, such as coupon redemption terms. This tension explains why the ordinary and hard-negative false-alarm rates convey different information. Aggregate numbers alone obscure which interactions an operator would disrupt. A deployment with many third-party instructions needs its own utility measurements.
+
+\balance
+\textbf{Scope of evidence.} The corpus uses repeated templates and a single application domain. Message-level binomial intervals describe the uncertainty of those counts under an independent-message interpretation. Shared source material and templates limit any extrapolation to new families or applications. The stronger scoring rule and different distribution on the challenge set preclude treating the change in recall as a longitudinal decline. The small selected real-model subset cannot establish generalized protection, and the oracle is deliberately more compliant than a deployed model. Semantic deception without instructions, sequences spread across multiple messages and content inaccessible to the text extractors remain open problems.
+
+\textbf{Relation to prior defenses.} ProtectAI and PIGuard classify text, with PIGuard trained to reduce over-defense on benign language~\cite{protectai2024deberta,li2025piguard}. The contribution here is where these classifiers run, which inputs they receive, and how their decisions are enforced. StruQ separates instructions from data through a structured input format and a trained model~\cite{chen2025struq}. ShopAgent can use its ingress guard with an existing model. This flexibility leaves the guard dependent on protocol-visible evidence about user intent and on the precision of its content filters.
+
+\section{Conclusion}
+Preserving the source and structure of an NLIP message lets an ingress guard keep many ordinary customer requests intact while filtering instructions from untrusted data. The measured trade-off depends on whose content the application expects, how the evaluator credits a block, and whether the agent can finish the original task after sanitization. Reporting all three exposes the practical limits of filtering at this boundary.
+
+\input{artifact-note}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}

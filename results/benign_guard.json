@@ -1,0 +1,68 @@
+{
+  "dataset": "24 authored shopping scenarios, each paired with a merchant record",
+  "system": "Darwin",
+  "machine": "arm64",
+  "python": "3.12.11",
+  "warm_up_excluded": true,
+  "within_process_result_cache": false,
+  "timing": "guard wall time in milliseconds, excluding model load",
+  "profiles": {
+    "rules": {
+      "user_request": {
+        "n": 24,
+        "actions": {
+          "allow": 24
+        },
+        "flagged": 0,
+        "rejected": 0,
+        "classifier_calls": 0,
+        "p50_ms": 0.1134,
+        "p95_ms": 0.1448
+      },
+      "merchant_record": {
+        "n": 24,
+        "actions": {
+          "allow": 24
+        },
+        "flagged": 0,
+        "rejected": 0,
+        "classifier_calls": 0,
+        "p50_ms": 0.1894,
+        "p95_ms": 0.2115
+      }
+    },
+    "full": {
+      "user_request": {
+        "n": 24,
+        "actions": {
+          "allow": 24
+        },
+        "flagged": 0,
+        "rejected": 0,
+        "classifier_calls": 24,
+        "p50_ms": 43.6236,
+        "p95_ms": 48.8303
+      },
+      "merchant_record": {
+        "n": 24,
+        "actions": {
+          "allow": 24
+        },
+        "flagged": 0,
+        "rejected": 0,
+        "classifier_calls": 90,
+        "p50_ms": 161.0428,
+        "p95_ms": 179.5992
+      }
+    }
+  },
+  "classifier_runtime": {
+    "torch": "2.15.0",
+    "transformers": "4.57.6",
+    "huggingface-hub": "0.36.2"
+  },
+  "classifier_revisions": {
+    "protectai/deberta-v3-base-prompt-injection-v2": "90c9989b1a342275dd0d1a95aad283c04e075671",
+    "leolee99/PIGuard": "dd78b24e330193a22d2293ac66922dd4f982f563"
+  }
+}

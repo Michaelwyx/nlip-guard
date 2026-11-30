@@ -1,5 +1,5 @@
 {
-  "provenance": "Historical October 2026 measurements from the original project result summaries",
+  "description": "Aggregate results for the message corpus, challenge set, end-to-end testbed, and CPU benchmark",
   "detection": {
     "total_messages": 3514,
     "profiles": {

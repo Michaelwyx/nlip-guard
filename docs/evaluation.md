@@ -13,7 +13,7 @@
 | Historical measure | Value and denominator |
 | --- | --- |
 | Held-out full guard detection, a label-level outcome | 1,100 / 1,398 |
-| Held-out full guard benign flags, including tag and sanitization | 159 / 2,116 |
+| Held-out full guard benign edits or refusals, excluding advisory tags | 159 / 2,116 |
 | Held-out full guard benign refusals | 42 / 2,116 |
 | Stress detection attributed to target content | 174 / 342 |
 | Stress benign flags | 17 / 108 |
@@ -21,3 +21,5 @@
 | CPU pilot Qwen2.5-3B benign task completions, guard off and on | 8 / 9 in both configurations |
 
 The historical main and stress sets differ in sampling and detection criteria. The stress statistic excludes refusals driven by an unrelated flag. The Qwen pilot has 25 cases and should be interpreted at that scale. The historical model-free oracle was a diagnostic for visible content, separate from the Qwen model results. Recorded x86 CPU latency used a mixed benchmark workload, while the November benign check uses short, ordinary messages.
+
+The report's position table uses `detection.position_audit`. The source split audit counts unique identifiers and their intersection without exposing identifiers. The action audit distinguishes advisories, edits and refusals. The paired utility audit joins historical outcomes by case and records the four combinations of success and failure under the two configurations. No case-level messages or identifiers are included in these audits.

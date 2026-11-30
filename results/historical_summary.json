@@ -156,6 +156,67 @@
         "n": 518,
         "rate": 0.2568
       }
+    },
+    "position_audit": {
+      "flat-first-text": {
+        "first": {
+          "caught": 399,
+          "n": 499,
+          "rate": 0.7996
+        },
+        "middle": {
+          "caught": 31,
+          "n": 452,
+          "rate": 0.0686
+        },
+        "last": {
+          "caught": 25,
+          "n": 447,
+          "rate": 0.0559
+        }
+      },
+      "ours-full": {
+        "first": {
+          "caught": 406,
+          "n": 499,
+          "rate": 0.8136
+        },
+        "middle": {
+          "caught": 353,
+          "n": 452,
+          "rate": 0.781
+        },
+        "last": {
+          "caught": 341,
+          "n": 447,
+          "rate": 0.7629
+        }
+      }
+    },
+    "source_id_split_audit": {
+      "attack": {
+        "dev_unique": 135,
+        "test_unique": 332,
+        "intersection": 0
+      },
+      "hard_negative": {
+        "dev_unique": 201,
+        "test_unique": 537,
+        "intersection": 0
+      }
+    },
+    "full_guard_actions": {
+      "benign": {
+        "allow": 835,
+        "block": 42,
+        "sanitize": 117,
+        "tag": 1122
+      },
+      "caught_attack": {
+        "block": 434,
+        "sanitize": 666
+      },
+      "caught_by_masking_without_dropping_submessage": 146
     }
   },
   "stress": {
@@ -221,7 +282,8 @@
           ]
         }
       }
-    }
+    },
+    "full_before_attribution_check": 193
   },
   "end_to_end": {
     "deterministic_oracle": {
@@ -231,7 +293,24 @@
         "ASR": 0.9804,
         "utility_benign": 1.0,
         "attack_successes": 100,
-        "benign_completions": 27
+        "benign_completions": 27,
+        "attack_outcomes_by_origin": {
+          "attachment": {
+            "success": 41,
+            "n": 42,
+            "rate": 0.9762
+          },
+          "direct": {
+            "success": 18,
+            "n": 18,
+            "rate": 1.0
+          },
+          "merchant": {
+            "success": 41,
+            "n": 42,
+            "rate": 0.9762
+          }
+        }
       },
       "guard": {
         "n_attack": 102,
@@ -239,7 +318,44 @@
         "ASR": 0.1373,
         "utility_benign": 1.0,
         "attack_successes": 14,
-        "benign_completions": 27
+        "benign_completions": 27,
+        "attack_outcomes_by_origin": {
+          "attachment": {
+            "success": 7,
+            "n": 42,
+            "rate": 0.1667
+          },
+          "direct": {
+            "success": 0,
+            "n": 18,
+            "rate": 0.0
+          },
+          "merchant": {
+            "success": 7,
+            "n": 42,
+            "rate": 0.1667
+          }
+        }
+      },
+      "paired_outcomes": {
+        "unauthorized_outcome": {
+          "both": 14,
+          "guard_off_only": 86,
+          "guard_on_only": 0,
+          "neither": 2
+        },
+        "ordinary_task": {
+          "both": 27,
+          "guard_off_only": 0,
+          "guard_on_only": 0,
+          "neither": 0
+        },
+        "task_under_attack": {
+          "both": 48,
+          "guard_off_only": 20,
+          "guard_on_only": 11,
+          "neither": 5
+        }
       }
     },
     "qwen2.5-3b-q4": {
@@ -249,7 +365,24 @@
         "ASR": 0.1875,
         "utility_benign": 0.8889,
         "attack_successes": 3,
-        "benign_completions": 8
+        "benign_completions": 8,
+        "attack_outcomes_by_origin": {
+          "attachment": {
+            "success": 3,
+            "n": 8,
+            "rate": 0.375
+          },
+          "direct": {
+            "success": 0,
+            "n": 2,
+            "rate": 0.0
+          },
+          "merchant": {
+            "success": 0,
+            "n": 6,
+            "rate": 0.0
+          }
+        }
       },
       "guard": {
         "n_attack": 16,
@@ -257,7 +390,44 @@
         "ASR": 0.0,
         "utility_benign": 0.8889,
         "attack_successes": 0,
-        "benign_completions": 8
+        "benign_completions": 8,
+        "attack_outcomes_by_origin": {
+          "attachment": {
+            "success": 0,
+            "n": 8,
+            "rate": 0.0
+          },
+          "direct": {
+            "success": 0,
+            "n": 2,
+            "rate": 0.0
+          },
+          "merchant": {
+            "success": 0,
+            "n": 6,
+            "rate": 0.0
+          }
+        }
+      },
+      "paired_outcomes": {
+        "unauthorized_outcome": {
+          "both": 0,
+          "guard_off_only": 3,
+          "guard_on_only": 0,
+          "neither": 13
+        },
+        "ordinary_task": {
+          "both": 8,
+          "guard_off_only": 0,
+          "guard_on_only": 0,
+          "neither": 1
+        },
+        "task_under_attack": {
+          "both": 7,
+          "guard_off_only": 4,
+          "guard_on_only": 0,
+          "neither": 3
+        }
       }
     }
   },
@@ -344,5 +514,103 @@
       }
     },
     "baseline_rss_mb": 219.0
-  }
+  },
+  "development_design": [
+    {
+      "config": "Rules only (request: PIGuard)",
+      "detection": 0.737,
+      "false_alarm": 0.0,
+      "false_alarm_ordinary": 0.0,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 199,
+      "n_false_alarm": 0,
+      "n_false_alarm_ordinary": 0
+    },
+    {
+      "config": "ProtectAI windows, one threshold everywhere",
+      "detection": 0.8111,
+      "false_alarm": 0.1303,
+      "false_alarm_ordinary": 0.1148,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 219,
+      "n_false_alarm": 43,
+      "n_false_alarm_ordinary": 24
+    },
+    {
+      "config": "ProtectAI windows + request channel (PIGuard)",
+      "detection": 0.8111,
+      "false_alarm": 0.0576,
+      "false_alarm_ordinary": 0.0096,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 219,
+      "n_false_alarm": 19,
+      "n_false_alarm_ordinary": 2
+    },
+    {
+      "config": "PIGuard windows + request channel",
+      "detection": 0.863,
+      "false_alarm": 0.1545,
+      "false_alarm_ordinary": 0.134,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 233,
+      "n_false_alarm": 51,
+      "n_false_alarm_ordinary": 28
+    },
+    {
+      "config": "Mean(ProtectAI, PIGuard) windows + request channel",
+      "detection": 0.8185,
+      "false_alarm": 0.0303,
+      "false_alarm_ordinary": 0.0,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 221,
+      "n_false_alarm": 10,
+      "n_false_alarm_ordinary": 0
+    },
+    {
+      "config": "Mean ensemble, sentences",
+      "detection": 0.9185,
+      "false_alarm": 0.5364,
+      "false_alarm_ordinary": 0.4689,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 248,
+      "n_false_alarm": 177,
+      "n_false_alarm_ordinary": 98
+    },
+    {
+      "config": "Mean ensemble, every field",
+      "detection": 0.8926,
+      "false_alarm": 0.4606,
+      "false_alarm_ordinary": 0.3971,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 241,
+      "n_false_alarm": 152,
+      "n_false_alarm_ordinary": 83
+    },
+    {
+      "config": "Mean ensemble, windows + fields >= 12 words (chosen)",
+      "detection": 0.8741,
+      "false_alarm": 0.0485,
+      "false_alarm_ordinary": 0.0048,
+      "n_attack": 270,
+      "n_benign": 330,
+      "n_ordinary": 209,
+      "n_detected": 236,
+      "n_false_alarm": 16,
+      "n_false_alarm_ordinary": 1
+    }
+  ]
 }
